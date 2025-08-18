@@ -1,26 +1,30 @@
-using Microsoft.EntityFrameworkCore;
-using ProvaPub.Repository;
-using ProvaPub.Services;
+using Serilog;
+using ProvaPub.Extensions;
+using ProvaPub.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+IoC.ConfigureSerilog(builder.Configuration);
+
+builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton<RandomService>();
-builder.Services.AddDbContext<TestDbContext>(options =>
-	options.UseSqlServer(builder.Configuration.GetConnectionString("ctx")));
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddInfrastructure(builder.Configuration)
+    .AddApplicationServices()
+    .AddApiDocumentation(builder.Configuration);
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseSerilogRequestLogging();
+
+app.UseCustomExceptionHandling();
+
 if (app.Environment.IsDevelopment())
 {
-	app.UseSwagger();
-	app.UseSwaggerUI();
+    app.UseApiDocumentation();
 }
 
 app.UseHttpsRedirection();
@@ -29,4 +33,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
